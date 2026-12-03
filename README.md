@@ -73,7 +73,7 @@ To generate a Personal API Token, follow these steps:
        steps {
           appcircleEnterpriseAppStore personalAPIToken: AC_PAT,
                   appPath: '$APP_PATH',
-                  releaseNote: '$RELEASE_NOTE',
+                  releaseNotes: '$RELEASE_NOTES',
                   summary: '$SUMMARY',
                   publishType: '$PUBLISH_TYPE' // "0": None, "1": Beta, "2": Live
        }
