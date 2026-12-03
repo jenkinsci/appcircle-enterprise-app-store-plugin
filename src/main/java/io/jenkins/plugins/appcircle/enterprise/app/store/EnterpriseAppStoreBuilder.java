@@ -1,12 +1,12 @@
 package io.jenkins.plugins.appcircle.enterprise.app.store;
 
 import edu.umd.cs.findbugs.annotations.NonNull;
+import hudson.AbortException;
 import hudson.EnvVars;
 import hudson.Extension;
 import hudson.FilePath;
 import hudson.Launcher;
 import hudson.model.AbstractProject;
-import hudson.model.Result;
 import hudson.model.Run;
 import hudson.model.TaskListener;
 import hudson.tasks.BuildStepDescriptor;
@@ -17,7 +17,6 @@ import java.io.IOException;
 import java.net.URISyntaxException;
 import jenkins.tasks.SimpleBuildStep;
 import org.jenkinsci.Symbol;
-import org.json.JSONException;
 import org.json.JSONObject;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
@@ -128,21 +127,29 @@ public class EnterpriseAppStoreBuilder extends Builder implements SimpleBuildSte
                     String appVersionId = uploadService.getLatestAppVersionId(profileId);
                     Boolean isPublished = uploadService.publishEnterpriseAppVersion(
                             profileId, appVersionId, this.summary, this.releaseNotes, this.publishType);
-                    if (isPublished) {
-                        listener.getLogger().println("App is published.");
-                    } else {
-                        listener.getLogger().println("Something went wrong. App could not published.");
+                    if (!isPublished) {
+                        throw new AbortException("The app could not be published.");
                     }
+                    listener.getLogger().println("App is published.");
                 }
             }
-        } catch (JSONException e) {
-            listener.getLogger().println(e.getMessage());
+        } catch (AbortException | InterruptedException e) {
+            throw e;
         } catch (URISyntaxException e) {
-            listener.error("Invalid URI: " + e.getMessage());
+            throw new AbortException("Invalid URI: " + e.getMessage());
         } catch (Exception e) {
-            listener.getLogger().println(e.getMessage());
-            run.setResult(Result.FAILURE);
+            if (Thread.interrupted()) {
+                InterruptedException interrupted = new InterruptedException(failureMessage(e));
+                interrupted.initCause(e);
+                throw interrupted;
+            }
+            throw new AbortException(failureMessage(e));
         }
+    }
+
+    private static String failureMessage(Exception e) {
+        String message = e.getMessage();
+        return message == null || message.isBlank() ? e.toString() : message;
     }
 
     Boolean validateFileExtension(String filePath) {
