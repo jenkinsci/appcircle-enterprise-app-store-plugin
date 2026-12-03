@@ -1,15 +1,15 @@
-The Enterprise App Store is your customizable internal mobile app store, enabling seamless enterprise distribution of Android APK/AAB and iOS IPA files.
+The Enterprise App Store is your customizable internal mobile app store, enabling seamless enterprise distribution of Android APK and iOS IPA files.
 
 - **Customizable Storefront:** Distribute your in-house apps with a fully customizable mobile storefront.
 - **Secure Distribution:** Everything you need for secure, streamlined distribution of your in-house apps.
 - **No MDM Required:** Allows distribution of B2B and B2E applications without the need for an MDM solution and enrollment.
 
-Learn more about [Appcircle Enterprise App Store](https://appcircle.io/enterprise-app-store?&utm_source=azure&utm_medium=product&utm_campaign=enterprise_app_store).
+Learn more about [Appcircle Enterprise App Store](https://appcircle.io/enterprise-app-store?utm_source=jenkins&utm_medium=product&utm_campaign=enterprise_app_store).
 
 ## What Sets Apart Appcircle Enterprise App Store
 
 1. **Direct File Sharing:**
-   - **Skip Traditional Stores:** Share .IPA, APK, or AAB files directly, avoiding the need to wait for Apple App Store or Google Play approvals.
+   - **Skip Traditional Stores:** Distribute iOS (.ipa) and Android (.apk) binaries directly, avoiding the need to wait for Apple App Store or Google Play approvals. Android App Bundles (.aab) can be uploaded, but they are for Google Play submission only and cannot be published to the Beta or Live channel.
 2. **Flexible Sharing Options:**
    - **Beta and Live Channels:** Share your app on the Beta channel for testing new features or identifying bugs, or on the Live channel for stable versions.
    - **Unlisted Publishing:** Publish an app version as unlisted to make it accessible only through a direct link, without appearing in the store's app list.
@@ -23,7 +23,7 @@ Learn more about [Appcircle Enterprise App Store](https://appcircle.io/enterpris
 6. **Streamlined Workflow:**
    - **Seamless Integration:** Integrates smoothly with your existing workflow, making it easy to manage and distribute apps within your organization.
    - **Efficient Management:** Track and manage applications, versions, testers, and teams effectively, ensuring a smooth distribution process.
-7. **Re-Sign and Auto-Resign:**
+7. **Re-sign and Auto Re-sign:**
    - **Update Without Rebuilding:** Re-sign iOS and Android binaries with updated signing identities, manually or automatically, and keep distributing without a new build.
 
 These features make the Appcircle Enterprise App Store a powerful tool for securely and efficiently distributing in-house applications, offering flexibility, enhanced security, and a streamlined workflow.
@@ -34,15 +34,15 @@ After uploading your build successfully, you will see your app in the "Enterpris
 
 ![Enterprise App Store Dashboard](docs/assets/ent_app_store.png)
 
-### Install Appcircle Enterprise Store Plugin
+### Install Appcircle Enterprise App Store Plugin
 
-Go to your Jenkins dashboard and follow, Manage Jenkins > Plugins and search for "Appcircle Enterprise Store"
+Go to your Jenkins dashboard and follow, Manage Jenkins > Plugins and search for "Appcircle Enterprise App Store"
 
 ![Installation Steps](docs/assets/installation_steps.png)
 
 ### Add Plugin in Build Steps
 
-Go to your configuration page of the project add a build step.
+Go to the configuration page of your project and add a build step.
 
 ![Build Step](docs/assets/add_pannel.png)
 
