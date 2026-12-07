@@ -1,24 +1,22 @@
 package io.jenkins.plugins.appcircle.enterprise.app.store;
 
 import edu.umd.cs.findbugs.annotations.NonNull;
+import hudson.AbortException;
 import hudson.EnvVars;
 import hudson.Extension;
 import hudson.FilePath;
 import hudson.Launcher;
 import hudson.model.AbstractProject;
-import hudson.model.Result;
 import hudson.model.Run;
 import hudson.model.TaskListener;
 import hudson.tasks.BuildStepDescriptor;
 import hudson.tasks.Builder;
 import hudson.util.FormValidation;
 import hudson.util.Secret;
-import io.jenkins.plugins.appcircle.enterprise.app.store.Models.UserResponse;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import jenkins.tasks.SimpleBuildStep;
 import org.jenkinsci.Symbol;
-import org.json.JSONException;
 import org.json.JSONObject;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
@@ -34,6 +32,7 @@ public class EnterpriseAppStoreBuilder extends Builder implements SimpleBuildSte
     private final String publishType;
     private String authEndpoint;
     private String apiEndpoint;
+    private String subOrganizationName;
 
     @DataBoundConstructor
     public EnterpriseAppStoreBuilder(
@@ -67,6 +66,15 @@ public class EnterpriseAppStoreBuilder extends Builder implements SimpleBuildSte
         this.apiEndpoint = apiEndpoint;
     }
 
+    public String getSubOrganizationName() {
+        return subOrganizationName;
+    }
+
+    @DataBoundSetter
+    public void setSubOrganizationName(String subOrganizationName) {
+        this.subOrganizationName = subOrganizationName;
+    }
+
     public String getAppPath() {
         return appPath;
     }
@@ -97,9 +105,9 @@ public class EnterpriseAppStoreBuilder extends Builder implements SimpleBuildSte
                         + ". For Android, use .apk or .aab. For iOS, use .ipa.");
             }
 
-            UserResponse response = AuthService.getAcToken(this.personalAPIToken, this.authEndpoint);
-            listener.getLogger().println("Login is successful.");
-            UploadService uploadService = new UploadService(response.getAccessToken(), this.apiEndpoint);
+            String accessToken = AuthService.resolveAccessToken(
+                    this.personalAPIToken, this.authEndpoint, this.apiEndpoint, this.subOrganizationName, listener);
+            UploadService uploadService = new UploadService(accessToken, this.apiEndpoint);
 
             // The artifact lives in the build workspace on the agent, not on the controller,
             // so resolve it through the FilePath passed to perform() (remote-safe access).
@@ -119,21 +127,29 @@ public class EnterpriseAppStoreBuilder extends Builder implements SimpleBuildSte
                     String appVersionId = uploadService.getLatestAppVersionId(profileId);
                     Boolean isPublished = uploadService.publishEnterpriseAppVersion(
                             profileId, appVersionId, this.summary, this.releaseNotes, this.publishType);
-                    if (isPublished) {
-                        listener.getLogger().println("App is published.");
-                    } else {
-                        listener.getLogger().println("Something went wrong. App could not published.");
+                    if (!isPublished) {
+                        throw new AbortException("The app could not be published.");
                     }
+                    listener.getLogger().println("App is published.");
                 }
             }
-        } catch (JSONException e) {
-            listener.getLogger().println(e.getMessage());
+        } catch (AbortException | InterruptedException e) {
+            throw e;
         } catch (URISyntaxException e) {
-            listener.error("Invalid URI: " + e.getMessage());
+            throw new AbortException("Invalid URI: " + e.getMessage());
         } catch (Exception e) {
-            listener.getLogger().println(e.getMessage());
-            run.setResult(Result.FAILURE);
+            if (Thread.interrupted()) {
+                InterruptedException interrupted = new InterruptedException(failureMessage(e));
+                interrupted.initCause(e);
+                throw interrupted;
+            }
+            throw new AbortException(failureMessage(e));
         }
+    }
+
+    private static String failureMessage(Exception e) {
+        String message = e.getMessage();
+        return message == null || message.isBlank() ? e.toString() : message;
     }
 
     Boolean validateFileExtension(String filePath) {
